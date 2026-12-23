@@ -95,10 +95,21 @@ HeartPin에서 Codex가 작업할 때 따르는 프로젝트 운영 규칙이다
 ## Git Rules
 
 - 기존 unstaged 변경은 사용자 작업으로 보고 보존한다.
-- 새 작업 브랜치는 `type/short-kebab-name` 형식을 사용한다.
-  - 허용 type: `feature`, `fix`, `docs`, `chore`, `test`, `refactor`, `spike`
-  - 예: `feature/capacitor-mobile-upload-spike`, `fix/mobile-upload-gps`, `docs/supabase-setup`
-  - Codex 도구의 기본 `codex/` prefix는 이 프로젝트에서는 사용하지 않는다.
+- 최신 `main`에서 작업 브랜치를 만들고 검증 후 `main`으로 병합한다. 별도 `develop` 브랜치는 사용하지 않는다.
+- 작업 브랜치 이름은 `type/short-kebab-name` 형식으로 작성한다. 예를 들어 `feat/original-sharing-updates`, `fix/mobile-upload-gps`를 사용한다.
+- Codex 도구의 기본 `codex/` prefix는 이 프로젝트에서는 사용하지 않는다.
+
+| 브랜치 | 용도 |
+| --- | --- |
+| `main` | 검증된 변경을 통합하는 기본 브랜치 |
+| `feat/*` | 신규 기능 개발 |
+| `fix/*` | 버그 수정 |
+| `refactor/*` | 동작을 유지하면서 코드 구조 개선 |
+| `docs/*` | 문서 작성 및 수정 |
+| `chore/*` | 환경 설정 및 유지보수 |
+| `test/*` | 테스트 추가 및 개선 |
+| `spike/*` | 기술 조사 및 실험 |
+
 - 관련 없는 변경을 함께 stage/commit하지 않는다.
 - 커밋 전에는 `git status --short`와 staged diff를 확인한다.
 - 커밋 메시지는 영어로 작성한다.
