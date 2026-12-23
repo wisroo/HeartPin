@@ -30,7 +30,7 @@ describe("pickAndroidOriginalPhotos", () => {
 
     const [item] = await pickAndroidOriginalPhotos({ source: "library", multiple: true });
 
-    expect(mocks.pickImages).toHaveBeenCalledWith({ multiple: false });
+    expect(mocks.pickImages).toHaveBeenCalledWith({ multiple: true });
     expect(item).toMatchObject({
       name: "gps.jpg",
       mimeType: "image/jpeg",
@@ -43,5 +43,21 @@ describe("pickAndroidOriginalPhotos", () => {
     });
     expect([...item.bytes]).toEqual([1, 2, 3]);
     expect(item.file).toBeInstanceOf(File);
+  });
+
+  it("returns each selected original in order", async () => {
+    mocks.pickImages.mockResolvedValue({
+      photos: [
+        { name: "first.jpg", data: "AQ==" },
+        { name: "second.jpg", data: "Ag==" },
+      ],
+    });
+
+    const items = await pickAndroidOriginalPhotos({ multiple: true });
+
+    expect(items.map(({ name, bytes }) => [name, ...bytes])).toEqual([
+      ["first.jpg", 1],
+      ["second.jpg", 2],
+    ]);
   });
 });

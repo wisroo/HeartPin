@@ -11,7 +11,12 @@ vi.mock("../../api.js", async (orig) => ({
   uploadPhotos: vi.fn(),
 }));
 
+vi.mock("../../platform/media/photoLocation.js", () => ({
+  lookupPhotoLocation: vi.fn(),
+}));
+
 import * as api from "../../api.js";
+import { lookupPhotoLocation } from "../../platform/media/photoLocation.js";
 import { pickPhotos } from "../../platform/media/mediaPicker.js";
 import UploadSheet from "./UploadSheet.jsx";
 
@@ -58,6 +63,7 @@ const renderSheet = (props = {}) => {
 beforeEach(() => {
   vi.clearAllMocks();
   pickPhotos.mockResolvedValue([]);
+  lookupPhotoLocation.mockResolvedValue(null);
   api.uploadPhotos.mockResolvedValue({ state: {}, added: [], duplicates: [] });
   Object.defineProperty(URL, "createObjectURL", {
     configurable: true,
@@ -148,6 +154,10 @@ test("a picked photo creates a selected preview and enables upload", async () =>
   fireEvent.click(screen.getByRole("button", { name: "카메라롤" }));
 
   await waitFor(() => expect(screen.getByText("1장 선택")).toBeInTheDocument());
+  const thumbnail = screen.getByRole("img", { name: item.name });
+  expect(thumbnail).toHaveAttribute("src", "blob:photo-one.jpg");
+  fireEvent.error(thumbnail);
+  expect(screen.getByText(item.name)).toBeVisible();
   expect(URL.createObjectURL).toHaveBeenCalledWith(item.file);
   expect(cta).not.toBeDisabled();
 });
@@ -289,4 +299,26 @@ test("a picker resolving after unmount creates no preview or state update", asyn
   await selection.promise;
   expect(URL.createObjectURL).not.toHaveBeenCalled();
   expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+});
+
+test("suggests a place from photo coordinates and returns to the previous photo", async () => {
+  pickPhotos.mockResolvedValueOnce([makeItem("one.jpg"), makeItem("two.jpg")]);
+  const photo = { date: "2025-12-25", time: "15:37", lat: 33.5, lng: 126.5 };
+  lookupPhotoLocation.mockResolvedValue("제주시");
+  api.uploadPhotos.mockResolvedValueOnce({
+    state: {},
+    duplicates: [],
+    added: [{ ...photo, id: "one" }, { ...photo, id: "two" }],
+  });
+  renderSheet();
+  fireEvent.click(screen.getByRole("button", { name: "카메라롤" }));
+  await screen.findByText("2장 선택");
+  fireEvent.click(screen.getByRole("button", { name: /2장 올리고 정리하기/ }));
+  expect(await screen.findByRole("button", { name: "제주시" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: /담고 다음/ }));
+  await screen.findByText("2 / 2 확인");
+  fireEvent.click(screen.getByRole("button", { name: "이전 사진" }));
+  expect(screen.getByText("1 / 2 확인")).toBeVisible();
+  expect(screen.getByRole("button", { name: "제주시" })).toBeVisible();
+  expect(api.uploadPhotos).toHaveBeenCalledTimes(1);
 });

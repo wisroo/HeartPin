@@ -7,6 +7,7 @@ import { HP_DATA, suggest, autoLine, hav } from "../../data.js";
 import { buildTripFromGroups } from "../../buildTrip.js";
 import * as api from "../../api.js";
 import { pickPhotos } from "../../platform/media/mediaPicker.js";
+import { lookupPhotoLocation } from "../../platform/media/photoLocation.js";
 import { Photo, Avatar, Ico } from "../ui/MobileAtoms.jsx";
 
 // 근접 매칭: 세션 스팟 + 기록의 모든 스팟 중 300m 이내 최단 (MobileUploadFlow에서 그대로)
@@ -30,6 +31,13 @@ function revokePreviewURLs(previewUrlsRef) {
   previewUrlsRef.current.clear();
 }
 
+function SelectedPhotoPreview({ url, name }) {
+  const [failed, setFailed] = useState(false);
+  return failed
+    ? <span className="hpm-roll-fallback">{name}</span>
+    : <img src={url} alt={name} onError={() => setFailed(true)} />;
+}
+
 export default function UploadSheet({ app, nav, settings }) {
   const owner = settings.myChar || "bara";
   const [screen, setScreen] = useState("pick"); // pick | reading | confirm
@@ -49,7 +57,7 @@ export default function UploadSheet({ app, nav, settings }) {
   const [queue, setQueue] = useState([]); // 서버가 만든 inbox 아이템들 (이번 업로드분)
   const [idx, setIdx] = useState(0);
   const [dec, setDec] = useState({}); // itemId -> {action:'keep'|'discard'|'skip', spot}
-  const [sessionSpots, setSessionSpots] = useState([]); // {key,name,lat,lng}
+  const [placeNames, setPlaceNames] = useState({});
   const [naming, setNaming] = useState(false);
   const [nameVal, setNameVal] = useState("");
   const [dupCount, setDupCount] = useState(0);
@@ -129,7 +137,7 @@ export default function UploadSheet({ app, nav, settings }) {
       const result = await api.uploadPhotos(chosen.map((c) => c.item), owner, setProg);
       app.apply(result.state);
       setDupCount(result.duplicates.length);
-      setQueue(result.added); setIdx(0); setDec({}); setSessionSpots([]);
+      setQueue(result.added); setIdx(0); setDec({}); setPlaceNames({});
       if (result.added.length) setScreen("confirm");
       else endUpload(0, 0, 0, result.duplicates.length);
     } catch (e) {
@@ -139,10 +147,30 @@ export default function UploadSheet({ app, nav, settings }) {
 
   // ── 확인 단계 ──
   const cur = queue[idx];
+  const currentId = cur?.id;
+  const lat = cur?.lat;
+  const lng = cur?.lng;
+  const placeName = placeNames[currentId];
+  useEffect(() => {
+    if (screen !== "confirm" || currentId == null || !Number.isFinite(lat) || !Number.isFinite(lng) || placeName !== undefined) return;
+    let active = true;
+    lookupPhotoLocation(lat, lng).catch(() => null).then((name) => {
+      if (active) setPlaceNames((names) => ({ ...names, [currentId]: name }));
+    });
+    return () => { active = false; };
+  }, [screen, currentId, lat, lng, placeName]);
+  const sessionSpots = [...queue.reduce((spots, item) => {
+    const decision = dec[item.id];
+    const spot = decision?.spot;
+    if (decision?.action === "keep" && spot?.type === "session" && !spots.has(spot.key)) {
+      spots.set(spot.key, { ...spot, lat: item.lat, lng: item.lng });
+    }
+    return spots;
+  }, new Map()).values()];
   const curDec = cur ? dec[cur.id] : null;
   const match = cur && !curDec?.spot ? nearestSpot(cur, sessionSpots) : null;
   const autoProposal = cur && !curDec?.spot && !match && cur.lat != null
-    ? { type: "session", key: "new_" + cur.id, name: `장소 ${sessionSpots.length + 1}`, auto: true }
+    ? { type: "session", key: "new_" + cur.id, name: placeName || `장소 ${sessionSpots.length + 1}`, auto: true }
     : null;
   const activeSpot = (curDec && curDec.spot) || match || autoProposal;
 
@@ -168,13 +196,16 @@ export default function UploadSheet({ app, nav, settings }) {
 
   const advance = (action) => {
     const spot = action === "keep" ? activeSpot : null;
-    if (action === "keep" && spot && spot.type === "session" && !sessionSpots.some((s) => s.key === spot.key)) {
-      setSessionSpots((prev) => prev.concat({ key: spot.key, name: spot.name, lat: cur.lat, lng: cur.lng }));
-    }
     const nd = { ...dec, [cur.id]: { action, spot } };
     setDec(nd); setNaming(false); setNameVal("");
     if (idx >= queue.length - 1) finish(nd);
     else setIdx((i) => i + 1);
+  };
+
+  const previousPhoto = () => {
+    setNaming(false);
+    setNameVal("");
+    setIdx((i) => Math.max(0, i - 1));
   };
 
   // ── 끝맺음: 완료 화면 대신 toast + close ──
@@ -248,7 +279,7 @@ export default function UploadSheet({ app, nav, settings }) {
               <div className="hpm-roll">
                 {files.map((p) => (
                   <button key={p.id} className={`hpm-rollitem ${sel.has(p.id) ? "sel" : ""}`} onClick={() => toggle(p.id)}>
-                    <Photo cap={false} photo={{ src: p.url }} style={{ width: "100%", height: "100%" }} />
+                    <SelectedPhotoPreview url={p.url} name={p.item.name} />
                     <span className="hpm-rollcheck">{sel.has(p.id) ? "✓" : ""}</span>
                   </button>
                 ))}
@@ -291,7 +322,7 @@ export default function UploadSheet({ app, nav, settings }) {
 
   return (
     <div className="hpm-full dotgrid">
-      <div className="hpm-up-head" style={{ paddingTop: 46 }}>
+      <div className="hpm-up-head hpm-up-head-confirm">
         <button className="ic" onClick={() => finish(dec)} aria-label="나머지는 정리함으로" style={{ width: 34, height: 34, border: "1.5px solid var(--line2)", borderRadius: 11, color: "var(--ink2)" }}>✕</button>
         <div className="ttl" style={{ textAlign: "center", fontSize: 18 }}>{idx + 1} / {total} 확인</div>
         <button onClick={() => advance("skip")} style={{ fontSize: 13, color: "var(--ink2)", fontFamily: "var(--fb)", paddingRight: 4 }}>건너뛰기</button>
@@ -313,7 +344,7 @@ export default function UploadSheet({ app, nav, settings }) {
               ? (chipList.length ? "아래에서 장소를 직접 골라주면 채워둘게요" : "고를 장소가 아직 없어요 — 건너뛰면 정리함에 모아둘게요 (PC에서 배치)")
               : (sug
                 ? <Fragment>→ <b>{sug.tripTitle}</b> · {sug.dayLabel || "날짜 추정"}{sug.spotName ? <> · <b>{sug.spotName}</b>{sug.distM != null ? ` (${sug.distM}m)` : ""}</> : ""} 으로 추정</Fragment>
-                : "추천할 여행을 못 찾았어요 — 직접 골라주세요")}
+                : "기존 여행과 일치하지 않아요. 새 장소에 담거나 이름을 바꿀 수 있어요.")}
           </div>
         </div>
         <div style={{ fontFamily: "var(--fd)", fontSize: 14, color: "var(--ink)", marginBottom: 8 }}>{cur.lat == null ? "장소 지정" : "어디에 담을까?"}</div>
@@ -339,7 +370,8 @@ export default function UploadSheet({ app, nav, settings }) {
         </div>
       </div>
       <div className="hpm-up-foot">
-        <button className="hpm-btn ghost" style={{ flex: "0 0 84px" }} disabled={saving} onClick={() => advance("discard")}>버리기</button>
+        {idx > 0 && <button className="hpm-btn ghost" aria-label="이전 사진" disabled={saving} onClick={previousPhoto}>‹ 이전</button>}
+        <button className="hpm-btn ghost" disabled={saving} onClick={() => advance("discard")}>버리기</button>
         <button className="hpm-btn" style={{ flex: 1 }} disabled={!canNext} onClick={() => advance("keep")}>
           {saving ? "저장 중…" : idx >= total - 1 ? "담고 완료 ✓" : "담고 다음 →"}
         </button>

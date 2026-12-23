@@ -37,8 +37,8 @@ function normalizeTakenAt(value) {
   return value;
 }
 
-export async function pickAndroidOriginalPhotos({ source = "library" } = {}) {
+export async function pickAndroidOriginalPhotos({ source = "library", multiple = false } = {}) {
   if (source === "camera") throw new Error("Android original media picker only supports library selection.");
-  const result = await HeartPinMedia.pickImages({ multiple: false });
+  const result = await HeartPinMedia.pickImages({ multiple });
   return (result.photos || []).map(normalizeAndroidPhoto);
 }
