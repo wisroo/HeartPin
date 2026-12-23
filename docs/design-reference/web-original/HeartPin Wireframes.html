@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HeartPin · 와이어프레임</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Gaegu:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --paper:#f7f1e6;
+    --paper-2:#fefaf2;
+    --ink:#3a342c;
+    --ink-soft:#6f675b;
+    --line:#3a342c;
+    --line-soft:#b7ad9c;
+    --warm:#e07a4e;      /* 따뜻 · 기록/감정/선택 */
+    --warm-soft:#f6cdb4;
+    --cool:#74b4cf;      /* 시원 · 지도/위치 */
+    --cool-soft:#c2e2ee;
+    --sage:#9bb89a;
+    --gold:#e7c46a;
+    --shadow:rgba(58,52,44,.16);
+    --radius:16px 20px 14px 18px / 18px 14px 20px 16px;
+    --gap:22px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    background-image:radial-gradient(rgba(58,52,44,.05) 1px, transparent 1px);
+    background-size:22px 22px;
+    color:var(--ink);
+    font-family:"Gaegu",sans-serif;
+    font-size:18px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .pen{font-family:"Nanum Pen Script",cursive;}
+  .read{font-family:"Gowun Dodum",sans-serif;}
+
+  /* ---------- top chrome ---------- */
+  header.bar{
+    position:sticky;top:0;z-index:50;
+    background:rgba(247,241,230,.92);
+    backdrop-filter:blur(6px);
+    border-bottom:2px dashed var(--line-soft);
+  }
+  .bar-inner{
+    max-width:1280px;margin:0 auto;padding:14px 28px;
+    display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+  }
+  .logo{display:flex;align-items:center;gap:10px;}
+  .logo .mark{
+    width:38px;height:38px;border:2.5px solid var(--line);
+    border-radius:60% 40% 55% 45% / 50% 55% 45% 50%;
+    background:var(--warm);position:relative;
+    box-shadow:3px 3px 0 var(--shadow);
+  }
+  .logo .mark::after{
+    content:"";position:absolute;left:50%;top:54%;transform:translate(-50%,-50%) rotate(-8deg);
+    width:13px;height:13px;background:var(--paper-2);
+    clip-path:path("M6.5 12 C2 8.5 0 6 0 3.6 C0 1.6 1.5 0 3.4 0 C4.7 0 5.9 .8 6.5 2 C7.1 .8 8.3 0 9.6 0 C11.5 0 13 1.6 13 3.6 C13 6 11 8.5 6.5 12 Z");
+  }
+  .logo h1{font-family:"Nanum Pen Script",cursive;font-size:30px;margin:0;line-height:1;}
+  .logo .tag{font-family:"Gaegu";font-size:13px;color:var(--ink-soft);}
+  .spacer{flex:1;}
+  .toolbar{display:flex;align-items:center;gap:8px;}
+  .tg{
+    font-family:"Gaegu";font-size:14px;cursor:pointer;
+    border:2px solid var(--line);background:var(--paper-2);
+    padding:5px 12px;border-radius:14px 10px 13px 11px;
+    box-shadow:2px 2px 0 var(--shadow);user-select:none;white-space:nowrap;
+  }
+  .tg:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--shadow);}
+  .tg[aria-pressed="true"]{background:var(--warm-soft);}
+
+  nav.tabs{
+    max-width:1280px;margin:0 auto;padding:10px 28px 0;
+    display:flex;gap:8px;flex-wrap:wrap;
+  }
+  .tab{
+    font-family:"Nanum Pen Script",cursive;font-size:23px;
+    cursor:pointer;border:2px solid var(--line);
+    background:var(--paper-2);color:var(--ink);
+    padding:6px 16px 3px;border-radius:14px 14px 0 0;
+    box-shadow:0 -2px 0 var(--shadow) inset;
+    position:relative;top:2px;opacity:.62;
+  }
+  .tab .n{font-family:"Gaegu";font-size:12px;color:var(--cool);display:block;line-height:1;margin-bottom:-3px;}
+  .tab[aria-selected="true"]{opacity:1;background:var(--paper);border-bottom-color:var(--paper);box-shadow:none;top:2px;}
+
+  /* ---------- layout ---------- */
+  main{max-width:1280px;margin:0 auto;padding:30px 28px 120px;}
+  .panel{display:none;}
+  .panel.on{display:block;}
+
+  .sec-head{display:flex;align-items:baseline;gap:14px;margin:6px 0 18px;flex-wrap:wrap;}
+  .sec-head h2{font-family:"Nanum Pen Script",cursive;font-size:42px;margin:0;line-height:.9;}
+  .sec-head .sub{color:var(--ink-soft);font-size:16px;}
+  .pill{
+    font-family:"Gaegu";font-size:13px;border:2px solid var(--line);
+    padding:2px 10px;border-radius:12px;background:var(--cool-soft);
+    box-shadow:2px 2px 0 var(--shadow);
+  }
+  .pill.w{background:var(--warm-soft);}
+
+  /* frame = a wireframe card */
+  .frame{
+    background:var(--paper-2);
+    border:2.5px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:5px 5px 0 var(--shadow);
+    padding:0;overflow:hidden;position:relative;
+  }
+  .frame > .cap{
+    display:flex;align-items:center;gap:10px;
+    padding:9px 14px;border-bottom:2px dashed var(--line-soft);
+    background:rgba(255,255,255,.5);
+  }
+  .frame > .cap .k{
+    font-family:"Nanum Pen Script",cursive;font-size:24px;line-height:1;
+  }
+  .frame > .cap .d{font-size:14px;color:var(--ink-soft);}
+  .frame .body{padding:18px;}
+
+  .grid{display:grid;gap:var(--gap);}
+  .g2{grid-template-columns:1fr 1fr;}
+  .g3{grid-template-columns:repeat(3,1fr);}
+  @media(max-width:920px){.g2,.g3{grid-template-columns:1fr;}}
+
+  .note{
+    font-size:15px;color:var(--ink-soft);
+    border-left:3px solid var(--cool);padding:2px 0 2px 12px;margin:10px 0;
+  }
+  .note.w{border-left-color:var(--warm);}
+
+  /* placeholder image */
+  .ph{
+    background:
+      repeating-linear-gradient(45deg,#ece4d6 0 9px,#f4eee2 9px 18px);
+    border:2px solid var(--line-soft);border-radius:10px;
+    display:flex;align-items:center;justify-content:center;
+    color:#9c937f;font-family:"JetBrains Mono",ui-monospace,monospace;
+    font-size:11px;text-align:center;letter-spacing:.02em;min-height:48px;
+  }
+  .ph.cool{background:repeating-linear-gradient(45deg,#d5e8f0 0 9px,#e6f2f7 9px 18px);border-color:var(--cool-soft);color:#5b8aa0;}
+
+  /* sketch buttons / chips */
+  .btn{
+    display:inline-flex;align-items:center;gap:6px;
+    font-family:"Gaegu";font-weight:700;font-size:15px;
+    border:2px solid var(--line);background:var(--warm);color:#fff;
+    padding:7px 16px;border-radius:13px 10px 12px 11px;
+    box-shadow:3px 3px 0 var(--shadow);
+  }
+  .btn.ghost{background:var(--paper-2);color:var(--ink);}
+  .btn.cool{background:var(--cool);}
+  .chip{
+    display:inline-flex;align-items:center;gap:5px;
+    font-family:"Gaegu";font-size:14px;border:2px solid var(--line);
+    background:var(--paper-2);padding:3px 11px;border-radius:20px;
+    box-shadow:2px 2px 0 var(--shadow);
+  }
+  .chip.on{background:var(--warm-soft);}
+  .chip.cool{background:var(--cool-soft);}
+  .row{display:flex;gap:9px;flex-wrap:wrap;align-items:center;}
+
+  /* character avatar */
+  .ch{
+    width:52px;height:52px;border-radius:50%;
+    border:2.5px solid var(--line);object-fit:cover;
+    background:#fff;box-shadow:2px 2px 0 var(--shadow);
+  }
+  .ch.sm{width:38px;height:38px;}
+  .ch.lg{width:78px;height:78px;}
+  .speech{
+    position:relative;background:var(--paper-2);border:2px solid var(--line);
+    border-radius:14px 16px 16px 4px;padding:7px 13px;font-size:15px;
+    box-shadow:2px 2px 0 var(--shadow);max-width:280px;
+  }
+
+  /* ----- cute map ----- */
+  .map{
+    position:relative;border-radius:12px;overflow:hidden;
+    background:
+      radial-gradient(120% 120% at 80% 10%, #e9f4f8 0%, #d7ecf3 45%, #c7e3ee 100%);
+    border:2px solid var(--cool-soft);min-height:320px;
+  }
+  .map .sea-lines{position:absolute;inset:0;opacity:.5;
+    background-image:radial-gradient(circle, rgba(116,180,207,.35) 1.4px, transparent 1.5px);
+    background-size:18px 18px;}
+  .land{
+    position:absolute;background:#f1ead9;border:2px solid #d8cdb6;
+  }
+  .land.a{left:8%;top:14%;width:46%;height:54%;border-radius:48% 52% 56% 44% / 50% 44% 56% 50%;}
+  .land.b{left:50%;top:46%;width:42%;height:46%;border-radius:54% 46% 44% 56% / 48% 56% 44% 52%;}
+  .road{position:absolute;border-top:3px dashed #c9bda3;}
+  .blk{position:absolute;background:#e7dec9;border:1.5px solid #d0c4ab;border-radius:5px;}
+  .grn{position:absolute;background:#cfe0bf;border:1.5px solid #b3c99e;border-radius:50%;}
+  .pin{
+    position:absolute;transform:translate(-50%,-100%);
+    width:30px;height:38px;cursor:pointer;
+    filter:drop-shadow(2px 3px 0 var(--shadow));
+  }
+  .pin .head{
+    width:30px;height:30px;border:2.5px solid var(--line);border-radius:50%;
+    background:var(--warm);display:flex;align-items:center;justify-content:center;
+    color:#fff;font-family:"Gaegu";font-weight:700;font-size:13px;
+  }
+  .pin .head.cool{background:var(--cool);}
+  .pin .head.sel{background:var(--gold);transform:scale(1.15);}
+  .pin::after{content:"";position:absolute;left:50%;top:26px;transform:translateX(-50%);
+    border-left:6px solid transparent;border-right:6px solid transparent;border-top:11px solid var(--line);}
+  .pin .ring{position:absolute;left:50%;top:14px;transform:translate(-50%,-50%);
+    width:46px;height:46px;border:2px dashed var(--gold);border-radius:50%;animation:pulse 2.2s infinite;}
+  @keyframes pulse{0%{opacity:.7;transform:translate(-50%,-50%) scale(.7);}100%{opacity:0;transform:translate(-50%,-50%) scale(1.3);}}
+  .clu{
+    position:absolute;transform:translate(-50%,-50%);
+    width:50px;height:50px;border:2.5px solid var(--line);border-radius:50%;
+    background:rgba(224,122,78,.92);color:#fff;display:flex;align-items:center;justify-content:center;
+    font-family:"Gaegu";font-weight:700;font-size:18px;box-shadow:3px 3px 0 var(--shadow);
+  }
+  .clu .halo{position:absolute;inset:-9px;border:2px dashed var(--warm-soft);border-radius:50%;}
+
+  /* RNB */
+  .rnb{display:flex;flex-direction:column;gap:10px;}
+  .crumb{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ink-soft);flex-wrap:wrap;}
+  .crumb b{color:var(--ink);}
+  .crumb .bk{cursor:pointer;border:2px solid var(--line);border-radius:10px;padding:1px 8px;background:var(--paper-2);box-shadow:1px 1px 0 var(--shadow);font-family:"Gaegu";}
+  .ti{
+    display:flex;gap:11px;align-items:flex-start;
+    border:2px solid var(--line);border-radius:13px 11px 14px 10px;
+    background:var(--paper-2);padding:10px;box-shadow:3px 3px 0 var(--shadow);
+    position:relative;
+  }
+  .ti.sel{background:var(--warm-soft);}
+  .ti .thumb{width:64px;height:54px;flex:0 0 64px;}
+  .ti .meta{flex:1;min-width:0;}
+  .ti .meta .t{font-weight:700;font-size:16px;line-height:1.15;}
+  .ti .meta .s{font-size:13px;color:var(--ink-soft);}
+  .ti .dot{position:absolute;left:-2px;top:14px;width:9px;height:9px;border:2px solid var(--line);border-radius:50%;background:var(--cool);}
+
+  .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--ink-soft);margin-top:10px;}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .sw{width:15px;height:15px;border:2px solid var(--line);border-radius:4px;}
+
+  /* timeline strip / curve */
+  .strip{display:flex;gap:12px;overflow:hidden;padding:4px 2px;}
+  .scard{flex:0 0 120px;border:2px solid var(--line);border-radius:11px;background:var(--paper-2);box-shadow:3px 3px 0 var(--shadow);overflow:hidden;}
+  .scard .lab{font-size:13px;padding:5px 8px;border-top:2px dashed var(--line-soft);}
+
+  /* journey filmstrip */
+  .strip-film{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;align-items:stretch;}
+  @media(max-width:920px){.strip-film{grid-template-columns:1fr 1fr;}}
+  .scene{position:relative;}
+  .scene .arrow{position:absolute;right:-12px;top:50%;transform:translateY(-50%);font-family:"Nanum Pen Script";font-size:26px;color:var(--warm);z-index:2;}
+  .scene:last-child .arrow{display:none;}
+  .scene .stage{aspect-ratio:9/14;border:2.5px solid var(--line);border-radius:14px;background:var(--paper-2);box-shadow:4px 4px 0 var(--shadow);padding:10px;display:flex;flex-direction:column;gap:8px;overflow:hidden;}
+  .scene .step{font-family:"Nanum Pen Script";font-size:20px;color:var(--cool);}
+
+  /* settings / inbox helpers */
+  .seg{display:flex;border:2px solid var(--line);border-radius:13px;overflow:hidden;box-shadow:3px 3px 0 var(--shadow);width:max-content;}
+  .seg div{padding:6px 16px;font-family:"Gaegu";font-weight:700;border-right:2px solid var(--line);cursor:pointer;font-size:15px;}
+  .seg div:last-child{border-right:none;}
+  .seg div.on{background:var(--warm);color:#fff;}
+  .seg.cool div.on{background:var(--cool);}
+
+  .cardgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+  @media(max-width:920px){.cardgrid{grid-template-columns:1fr 1fr;}}
+  .qcard{border:2px solid var(--line);border-radius:12px;background:var(--paper-2);box-shadow:3px 3px 0 var(--shadow);overflow:hidden;}
+  .qcard .acts{display:flex;gap:6px;padding:8px;border-top:2px dashed var(--line-soft);}
+  .mini{font-family:"Gaegu";font-size:12px;border:2px solid var(--line);border-radius:9px;padding:2px 8px;background:var(--paper-2);box-shadow:1px 1px 0 var(--shadow);}
+
+  .tagstack{display:flex;flex-direction:column;gap:14px;}
+  .flowdiagram{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-family:"Nanum Pen Script";font-size:30px;}
+  .node{border:2.5px solid var(--line);border-radius:14px;padding:6px 16px 2px;background:var(--paper-2);box-shadow:3px 3px 0 var(--shadow);}
+  .node small{display:block;font-family:"Gaegu";font-size:12px;color:var(--ink-soft);line-height:1;margin-top:-2px;}
+  .node.t{background:var(--warm-soft);}
+  .node.d{background:#f3ead4;}
+  .node.s{background:var(--cool-soft);}
+  .node.m{background:#eef0ea;}
+  .arrowx{color:var(--warm);}
+
+  .foot{margin-top:26px;font-size:14px;color:var(--ink-soft);border-top:2px dashed var(--line-soft);padding-top:14px;}
+
+  /* monochrome mode */
+  body.bw .map{background:#efe9dd!important;}
+  body.bw .map .land{background:#e6dfce!important;}
+  body.bw [style*="background"]{}
+  body.bw .pin .head,body.bw .clu{background:#ccc3b2!important;color:#3a342c!important;}
+  body.bw .pin .head.sel{background:#a89f8c!important;}
+  body.bw .btn{background:#d9d1c0!important;color:#3a342c!important;}
+  body.bw .chip.on,body.bw .ti.sel,body.bw .pill,body.bw .pill.w,body.bw .chip.cool,body.bw .node.t,body.bw .node.s,body.bw .node.d,body.bw .seg div.on{background:#e3dccc!important;}
+  body.bw .ph.cool{background:repeating-linear-gradient(45deg,#e6e0d2 0 9px,#f1ece0 9px 18px)!important;color:#9c937f!important;border-color:var(--line-soft)!important;}
+  body.bw .ph{filter:grayscale(1);}
+  body.bw .ch{filter:grayscale(1);}
+  body.bw .note,body.bw .note.w{border-left-color:var(--line-soft)!important;}
+
+  /* density */
+  body.dense{--gap:14px;font-size:17px;}
+  body.dense main{padding-top:18px;}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-inner">
+    <div class="logo">
+      <div class="mark"></div>
+      <div>
+        <h1>HeartPin <span style="font-size:18px">하트핀</span></h1>
+        <div class="tag">우리 둘만의 여정 · 와이어프레임 v1</div>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div class="toolbar">
+      <span class="tg" id="tg-bw" aria-pressed="false" onclick="toggleBW()">🎨 컬러 강조</span>
+      <span class="tg" id="tg-dense" aria-pressed="false" onclick="toggleDense()">▦ 조밀하게</span>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+
+<main>
+  <!-- ============ 0. CONCEPT ============ -->
+  <section class="panel on" data-panel="concept">
+    <div class="sec-head">
+      <h2>컨셉 & 시스템</h2>
+      <span class="sub">사진을 넣으면 여정이 정리되고, 지도 + 코지한 게임 감성으로 "우리 기록"을 보여준다</span>
+    </div>
+
+    <div class="grid g2">
+      <div class="frame">
+        <div class="cap"><span class="k">핵심 단위</span><span class="d">기록이 쌓이는 4단계</span></div>
+        <div class="body">
+          <div class="flowdiagram">
+            <span class="node t">Trip<small>여행 묶음</small></span>
+            <span class="arrowx">→</span>
+            <span class="node d">Day<small>날짜</small></span>
+            <span class="arrowx">→</span>
+            <span class="node s">Spot<small>장소·핀</small></span>
+            <span class="arrowx">→</span>
+            <span class="node m">Moment<small>사진·순간</small></span>
+          </div>
+          <p class="note w">예) <b>2박 3일 부산</b>(Trip) → <b>Day 2</b> → <b>감천문화마을</b>(Spot) → 사진 4장(Moment)</p>
+        </div>
+      </div>
+
+      <div class="frame">
+        <div class="cap"><span class="k">온도 시스템</span><span class="d">따뜻 × 시원 두 갈래</span></div>
+        <div class="body">
+          <div class="row" style="gap:18px">
+            <div style="flex:1;min-width:180px">
+              <div class="row" style="white-space:nowrap"><span class="sw" style="background:var(--warm)"></span><b>따뜻 · Warm</b></div>
+              <p style="margin:9px 0 0;font-size:15px;line-height:1.4;color:var(--ink-soft)">기록·감정·선택·캐릭터.<br/>핀, 선택 상태, 버튼.</p>
+            </div>
+            <div style="flex:1;min-width:180px">
+              <div class="row" style="white-space:nowrap"><span class="sw" style="background:var(--cool)"></span><b>시원 · Cool</b></div>
+              <p style="margin:9px 0 0;font-size:15px;line-height:1.4;color:var(--ink-soft)">지도·위치·바다·하늘.<br/>맵, 좌표, 거리감.</p>
+            </div>
+          </div>
+          <p class="note">파스텔 종이 톤 위에서 두 온도가 공존 → 따뜻한 기억 + 시원한 지리감.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid g2" style="margin-top:var(--gap)">
+      <div class="frame">
+        <div class="cap"><span class="k">화면 지도(Map of screens)</span><span class="d">전체 플로우</span></div>
+        <div class="body">
+          <div class="flowdiagram" style="font-size:24px;gap:8px">
+            <span class="node">Home</span><span class="arrowx">→</span>
+            <span class="node s">Main<small>지도+RNB</small></span>
+            <span class="arrowx">⇄</span>
+            <span class="node t">Journey<small>재생</small></span>
+          </div>
+          <div class="flowdiagram" style="font-size:24px;gap:8px;margin-top:12px">
+            <span class="node">Main</span><span class="arrowx">→</span>
+            <span class="node">Inbox<small>정리함</small></span><span class="arrowx">·</span>
+            <span class="node">Settings</span>
+          </div>
+          <p class="note">Main이 홈베이스. 지도(오른쪽) ⇄ RNB(왼쪽)가 한 화면에서 같이 움직인다.</p>
+        </div>
+      </div>
+
+      <div class="frame">
+        <div class="cap"><span class="k">캐릭터 역할 (제안)</span><span class="d">가이드 / 리액션</span></div>
+        <div class="body">
+          <div class="tagstack">
+            <div class="row" style="gap:14px">
+              <img class="ch lg" src="assets/bara.webp" alt="바라" />
+              <div>
+                <b class="pen" style="font-size:24px">바라</b> <span class="pill w">느긋한 가이드</span>
+                <p style="margin:4px 0 0;font-size:15px;color:var(--ink-soft)">빈 상태 안내, 다음 할 일 제안, 정리 도와주기. 차분한 톤.</p>
+              </div>
+            </div>
+            <div class="row" style="gap:14px">
+              <img class="ch lg" src="assets/nyong.jpeg" alt="뇽이" />
+              <div>
+                <b class="pen" style="font-size:24px">뇽이</b> <span class="pill">신난 리액션</span>
+                <p style="margin:4px 0 0;font-size:15px;color:var(--ink-soft)">사진 불러올 때 감탄, 새 핀/배지 축하, Journey 재생 호응.</p>
+              </div>
+            </div>
+          </div>
+          <p class="note w">두 캐릭터는 지도 위를 돌아다니거나 RNB 빈칸·말풍선으로 등장 (변형은 캐릭터 탭/Main에서).</p>
+        </div>
+      </div>
+    </div>
+
+    <p class="foot">이 와이어프레임은 <b>구조·흐름·인터랙션</b> 확정용 저화질 스케치입니다. 컬러/캐릭터는 방향 확인용이며, 확정 후 하이파이로 정교화합니다. 실제 지도는 라이브러리(맵 SDK)를 쓰되 이 스타일 가이드대로 스킨을 입힙니다.</p>
+  </section>
+
+  <!-- ============ 1. HOME ============ -->
+  <section class="panel" data-panel="home">
+    <div class="sec-head"><h2>Home</h2><span class="sub">국내/국외 선택 · 최근 Trip · 사진 불러오기 진입</span></div>
+    <div class="frame">
+      <div class="cap"><span class="k">홈 진입 화면</span><span class="d">Desktop</span></div>
+      <div class="body">
+        <div class="row" style="justify-content:space-between;align-items:flex-start">
+          <div>
+            <div class="pen" style="font-size:34px;line-height:1">다시 떠나볼까?</div>
+            <div style="color:var(--ink-soft)">우리가 다녀온 곳, 핀으로 모아둔 기억</div>
+          </div>
+          <div class="row">
+            <span class="btn"><b>＋</b> 사진 불러오기</span>
+            <span class="btn ghost">정리함 12</span>
+          </div>
+        </div>
+
+        <div class="row" style="margin:16px 0 10px;gap:10px">
+          <div class="seg"><div class="on">국내</div><div>국외</div></div>
+          <span class="chip cool">🗺️ 지도에서 보기</span>
+          <span class="chip">▶ Journey 재생</span>
+        </div>
+
+        <div class="grid g3" style="--gap:14px">
+          <div class="frame" style="box-shadow:3px 3px 0 var(--shadow)">
+            <div class="ph cool" style="height:120px;border-radius:0">대표사진 · 부산</div>
+            <div class="body" style="padding:11px">
+              <b>2박 3일 부산</b><div style="font-size:13px;color:var(--ink-soft)">2025.10 · Spot 9 · 사진 142</div>
+              <div class="row" style="margin-top:6px"><span class="chip cool">국내</span><span class="chip">바다</span></div>
+            </div>
+          </div>
+          <div class="frame" style="box-shadow:3px 3px 0 var(--shadow)">
+            <div class="ph cool" style="height:120px;border-radius:0">대표사진 · 오사카</div>
+            <div class="body" style="padding:11px">
+              <b>4박 5일 오사카·교토</b><div style="font-size:13px;color:var(--ink-soft)">2025.05 · Spot 14 · 사진 268</div>
+              <div class="row" style="margin-top:6px"><span class="chip w">국외</span><span class="chip">맛집</span></div>
+            </div>
+          </div>
+          <div class="frame" style="box-shadow:3px 3px 0 var(--shadow);display:flex;align-items:center;justify-content:center;min-height:180px;border-style:dashed">
+            <div style="text-align:center">
+              <img class="ch lg" src="assets/bara.webp" alt="바라" />
+              <div class="speech" style="margin:10px auto 0">새 여행 사진, 여기로 끌어다 놔!</div>
+            </div>
+          </div>
+        </div>
+        <p class="note">국내/국외는 <b>탭으로 완전히 분리</b>된 뷰 (지도 범위·표기 기준이 달라짐). 한글 지역명 우선.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2. MAIN ============ -->
+  <section class="panel" data-panel="main">
+    <div class="sec-head"><h2>Main · 지도 + RNB</h2><span class="sub">오른쪽 지도 ⇄ 왼쪽 기록 패널. 핵심 화면 — 인터랙션 3안</span></div>
+
+    <!-- 안 A -->
+    <div class="frame" style="margin-bottom:var(--gap)">
+      <div class="cap"><span class="k">안 A — 타임라인 리스트 + 드릴다운</span><span class="pill">기본안</span><span class="d">RNB = 시간순 목록, 지도 핀 클릭 시 해당 여정으로 파고듦</span></div>
+      <div class="body">
+        <div class="grid" style="grid-template-columns:320px 1fr;gap:16px">
+          <!-- RNB -->
+          <div class="rnb">
+            <div class="crumb"><span class="bk">‹ 전체 여정</span><span>›</span><b>2박 3일 부산</b></div>
+            <div class="ti sel"><div class="ph thumb cool">사진</div><div class="meta"><div class="t">Day 1 · 해운대</div><div class="s">10.11 · Spot 3 · 사진 28</div></div><div class="dot"></div></div>
+            <div class="ti"><div class="ph thumb cool">사진</div><div class="meta"><div class="t">Day 2 · 감천문화마을</div><div class="s">10.12 · Spot 4 · 사진 64</div></div><div class="dot"></div></div>
+            <div class="ti"><div class="ph thumb cool">사진</div><div class="meta"><div class="t">Day 3 · 광안리</div><div class="s">10.13 · Spot 2 · 사진 50</div></div><div class="dot"></div></div>
+          </div>
+          <!-- MAP -->
+          <div class="map">
+            <div class="sea-lines"></div>
+            <div class="land a"></div><div class="land b"></div>
+            <div class="road" style="left:16%;top:40%;width:62%"></div>
+            <div class="road" style="left:30%;top:22%;width:0;height:46%;border-top:none;border-left:3px dashed #c9bda3"></div>
+            <div class="blk" style="left:18%;top:30%;width:26px;height:20px"></div>
+            <div class="blk" style="left:24%;top:48%;width:30px;height:24px"></div>
+            <div class="grn" style="left:60%;top:60%;width:40px;height:40px"></div>
+            <div class="pin" style="left:30%;top:38%"><div class="ring"></div><div class="head sel">바</div></div>
+            <div class="pin" style="left:54%;top:54%"><div class="head cool">2</div></div>
+            <div class="pin" style="left:70%;top:36%"><div class="head cool">3</div></div>
+            <div style="position:absolute;left:12px;bottom:10px" class="row">
+              <span class="chip cool" style="background:#fff">국내</span><span class="chip" style="background:#fff">＋ 줌</span><span class="chip" style="background:#fff">－</span>
+            </div>
+            <div style="position:absolute;right:12px;top:12px" class="speech">해운대 핀이야! 클릭하면 그날 기록으로 갈게 →</div>
+          </div>
+        </div>
+        <div class="legend">
+          <span><span class="sw" style="background:var(--gold)"></span>선택된 Spot</span>
+          <span><span class="sw" style="background:var(--cool)"></span>일반 Spot 핀</span>
+          <span>RNB 항목 ↔ 지도 핀 양방향 포커싱</span>
+        </div>
+        <p class="note">기본 상태: RNB = 전체 여정 시간순. 핀 클릭 → 지도는 선택 유지+센터 이동, RNB는 <b>Trip→Day→Spot</b>으로 drill-down. 상단 "전체 여정"으로 복귀.</p>
+      </div>
+    </div>
+
+    <!-- 안 B -->
+    <div class="frame" style="margin-bottom:var(--gap)">
+      <div class="cap"><span class="k">안 B — 카드 스택 / 씬 전환</span><span class="pill w">게임 감성</span><span class="d">RNB가 들어갈수록 카드가 쌓이며 슬라이드</span></div>
+      <div class="body">
+        <div class="grid" style="grid-template-columns:340px 1fr;gap:16px">
+          <div class="rnb">
+            <div class="crumb"><span class="bk">‹ 뒤로</span> <b>부산</b> <span>›</span> <b>Day 2</b></div>
+            <!-- stacked cards -->
+            <div style="position:relative;height:240px">
+              <div class="frame" style="position:absolute;left:14px;top:14px;right:0;height:200px;opacity:.5"></div>
+              <div class="frame" style="position:absolute;left:7px;top:7px;right:7px;height:210px;opacity:.75"></div>
+              <div class="frame" style="position:absolute;left:0;top:0;right:14px;height:222px;box-shadow:6px 6px 0 var(--shadow)">
+                <div class="cap"><span class="k">감천문화마을</span><span class="d">Spot · 14:20</span></div>
+                <div class="body" style="padding:12px">
+                  <div class="ph cool" style="height:84px">대표 Moment</div>
+                  <div class="row" style="margin-top:8px"><span class="chip cool">사진 12</span><span class="chip">맑음</span><span class="chip on">★ 좋아요</span></div>
+                  <div class="row" style="margin-top:8px"><span class="btn cool" style="padding:5px 12px">‹ 이전 Spot</span><span class="btn" style="padding:5px 12px">다음 ›</span></div>
+                </div>
+              </div>
+            </div>
+            <div style="color:var(--ink-soft);font-size:14px;text-align:center">←/→ 로 같은 Day 안 Spot 넘기기 (카드 슬라이드)</div>
+          </div>
+          <div class="map">
+            <div class="sea-lines"></div><div class="land a"></div><div class="land b"></div>
+            <div class="road" style="left:16%;top:46%;width:62%"></div>
+            <div class="pin" style="left:32%;top:42%"><div class="head cool">1</div></div>
+            <div class="pin" style="left:46%;top:50%"><div class="ring"></div><div class="head sel">2</div></div>
+            <div class="pin" style="left:62%;top:40%"><div class="head cool">3</div></div>
+            <svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"><path d="M120 160 Q 200 120 230 200 T 360 150" fill="none" stroke="var(--warm)" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/></svg>
+            <div style="position:absolute;right:12px;bottom:12px"><img class="ch" src="assets/nyong.jpeg" alt="뇽이"/></div>
+          </div>
+        </div>
+        <p class="note w">선택한 Day의 Spot들이 지도에 <b>경로(점선)</b>로 이어지고, RNB는 카드 덱처럼 한 장씩 넘긴다. 같은 화면에서 "재생"되는 느낌.</p>
+      </div>
+    </div>
+
+    <!-- 안 C -->
+    <div class="frame">
+      <div class="cap"><span class="k">안 C — 맵 중심 + RNB 드로어</span><span class="pill">맵 우선</span><span class="d">지도가 무대, 캐릭터가 핀 사이를 걷고 RNB는 접히는 서랍</span></div>
+      <div class="body">
+        <div class="map" style="min-height:360px">
+          <div class="sea-lines"></div><div class="land a" style="width:60%;height:70%;left:6%;top:12%"></div><div class="land b" style="left:58%;top:30%;width:38%;height:56%"></div>
+          <div class="grn" style="left:24%;top:30%;width:36px;height:36px"></div>
+          <div class="blk" style="left:40%;top:54%;width:28px;height:22px"></div>
+          <div class="pin" style="left:24%;top:42%"><div class="head cool">🏖</div></div>
+          <div class="pin" style="left:44%;top:60%"><div class="ring"></div><div class="head sel">📷</div></div>
+          <div class="clu" style="left:68%;top:46%"><span class="halo"></span>5</div>
+          <!-- character walking -->
+          <div style="position:absolute;left:34%;top:52%"><img class="ch sm" src="assets/bara.webp" alt="바라"/></div>
+          <!-- RNB drawer -->
+          <div style="position:absolute;left:0;top:0;bottom:0;width:280px;background:rgba(254,250,242,.95);border-right:2.5px solid var(--line);padding:14px;box-shadow:6px 0 14px var(--shadow)">
+            <div class="crumb" style="margin-bottom:8px"><b>전체 여정</b> <span class="chip" style="margin-left:auto">◧ 접기</span></div>
+            <div class="ti" style="margin-bottom:8px"><div class="ph thumb cool">사진</div><div class="meta"><div class="t">부산</div><div class="s">9 Spot</div></div></div>
+            <div class="ti sel"><div class="ph thumb cool">사진</div><div class="meta"><div class="t">광안리</div><div class="s">선택됨</div></div></div>
+          </div>
+          <div style="position:absolute;right:14px;top:14px" class="speech">📷 핀을 누르면 서랍이 그날 타임라인으로 바뀌어!</div>
+        </div>
+        <p class="note">RNB는 평소 접혀 지도 면적 최대화. 핀=캐릭터/이모지 마커, 사진 많은 곳은 클러스터. "탐험하는 지도" 무드 (동물의 숲 風).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3. PINS ============ -->
+  <section class="panel" data-panel="pins">
+    <div class="sec-head"><h2>핀 · 클러스터 · 타임라인</h2><span class="sub">지리 표현 어휘 모음 — 골라서 조합</span></div>
+
+    <div class="frame" style="margin-bottom:var(--gap)">
+      <div class="cap"><span class="k">핀 스타일</span><span class="d">Spot 하나를 어떻게 찍을까</span></div>
+      <div class="body">
+        <div class="grid" style="grid-template-columns:repeat(4,1fr)">
+          <div style="text-align:center"><div class="map" style="min-height:120px"><div class="pin" style="left:50%;top:60%"><div class="head">●</div></div></div><div class="pen" style="font-size:20px;margin-top:6px">기본 핀</div><div style="font-size:13px;color:var(--ink-soft)">번호/점</div></div>
+          <div style="text-align:center"><div class="map" style="min-height:120px"><div class="pin" style="left:50%;top:62%;width:42px;height:46px"><div class="head" style="width:42px;height:42px;overflow:hidden;padding:0"><img src="assets/bara.webp" style="width:100%"/></div></div></div><div class="pen" style="font-size:20px;margin-top:6px">캐릭터 핀</div><div style="font-size:13px;color:var(--ink-soft)">바라/뇽이</div></div>
+          <div style="text-align:center"><div class="map" style="min-height:120px"><div class="pin" style="left:50%;top:64%;width:44px;height:50px"><div class="head" style="width:44px;height:36px;border-radius:8px;background:var(--paper-2);padding:0"><div class="ph cool" style="width:100%;height:100%;border:none;border-radius:6px">📷</div></div></div></div><div class="pen" style="font-size:20px;margin-top:6px">사진 썸네일 핀</div><div style="font-size:13px;color:var(--ink-soft)">대표 Moment</div></div>
+          <div style="text-align:center"><div class="map" style="min-height:120px"><div class="pin" style="left:50%;top:58%"><div class="ring"></div><div class="head sel">★</div></div></div><div class="pen" style="font-size:20px;margin-top:6px">선택/하이라이트</div><div style="font-size:13px;color:var(--ink-soft)">금색+링 펄스</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid g2" style="margin-bottom:var(--gap)">
+      <div class="frame">
+        <div class="cap"><span class="k">클러스터</span><span class="d">사진 많은 지역 묶기</span></div>
+        <div class="body">
+          <div class="map" style="min-height:150px">
+            <div class="clu" style="left:32%;top:50%"><span class="halo"></span>12</div>
+            <div class="clu" style="left:64%;top:44%;width:38px;height:38px;font-size:14px">4</div>
+            <div class="pin" style="left:48%;top:70%"><div class="head cool">●</div></div>
+          </div>
+          <p class="note w">줌아웃 = 숫자 버블(크기=사진 수), 줌인 = 개별 핀으로 펼침. 클릭 시 그 영역으로 확대.</p>
+        </div>
+      </div>
+      <div class="frame">
+        <div class="cap"><span class="k">경로 표현</span><span class="d">하루 동선 잇기</span></div>
+        <div class="body">
+          <div class="map" style="min-height:150px">
+            <div class="pin" style="left:20%;top:60%"><div class="head cool">1</div></div>
+            <div class="pin" style="left:48%;top:40%"><div class="head cool">2</div></div>
+            <div class="pin" style="left:78%;top:58%"><div class="head sel">3</div></div>
+            <svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"><path d="M70 110 Q 150 50 200 80 T 330 105" fill="none" stroke="var(--warm)" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/></svg>
+          </div>
+          <p class="note">점선 경로 + 순번. Journey 재생 시 이 선을 따라 카메라가 이동.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame">
+      <div class="cap"><span class="k">타임라인(RNB) 표현</span><span class="d">왼쪽 패널을 어떤 형태로</span></div>
+      <div class="body">
+        <div class="grid g3">
+          <div>
+            <div class="pen" style="font-size:22px">① 수직 리스트</div>
+            <div class="rnb" style="margin-top:6px">
+              <div class="ti"><div class="ph thumb cool">사진</div><div class="meta"><div class="t">Day 1</div><div class="s">3 Spot</div></div><div class="dot"></div></div>
+              <div class="ti"><div class="ph thumb cool">사진</div><div class="meta"><div class="t">Day 2</div><div class="s">4 Spot</div></div><div class="dot"></div></div>
+            </div>
+            <div style="font-size:13px;color:var(--ink-soft);margin-top:4px">기본 · 스크롤, 시간 점선 연결</div>
+          </div>
+          <div>
+            <div class="pen" style="font-size:22px">② 가로 스트립</div>
+            <div class="strip" style="margin-top:6px">
+              <div class="scard"><div class="ph cool" style="height:64px;border:none;border-radius:0">사진</div><div class="lab">14:20 해운대</div></div>
+              <div class="scard"><div class="ph cool" style="height:64px;border:none;border-radius:0">사진</div><div class="lab">16:05 카페</div></div>
+            </div>
+            <div style="font-size:13px;color:var(--ink-soft);margin-top:4px">하루를 필름처럼 좌우로</div>
+          </div>
+          <div>
+            <div class="pen" style="font-size:22px">③ 곡선 타임라인</div>
+            <div class="frame" style="box-shadow:none;height:110px;position:relative;margin-top:6px">
+              <svg style="position:absolute;inset:0;width:100%;height:100%"><path d="M20 90 Q 90 20 160 60 T 300 40" fill="none" stroke="var(--warm)" stroke-width="3" stroke-dasharray="2 8"/><circle cx="20" cy="90" r="6" fill="var(--cool)" stroke="var(--line)" stroke-width="2"/><circle cx="160" cy="60" r="6" fill="var(--cool)" stroke="var(--line)" stroke-width="2"/><circle cx="290" cy="42" r="7" fill="var(--gold)" stroke="var(--line)" stroke-width="2"/></svg>
+            </div>
+            <div style="font-size:13px;color:var(--ink-soft);margin-top:4px">여정을 길처럼 (게임 맵 진행 느낌)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4. JOURNEY ============ -->
+  <section class="panel" data-panel="journey">
+    <div class="sec-head"><h2>Journey 재생</h2><span class="sub">Trip → Day → Spot 흐름을 씬 전환으로 "재생" · 스토리보드</span></div>
+    <div class="frame">
+      <div class="cap"><span class="k">씬 전환 스토리보드</span><span class="d">▶ 누르면 자동 재생 / 좌우로 수동 넘김</span></div>
+      <div class="body">
+        <div class="strip-film">
+          <div class="scene"><span class="arrow">→</span>
+            <div class="stage">
+              <div class="step">① 인트로</div>
+              <div class="ph cool" style="flex:1">표지 · 부산 전경</div>
+              <div style="font-size:14px"><b>2박 3일 부산</b><br/><span style="color:var(--ink-soft)">9 Spot · 142컷</span></div>
+              <div class="row"><img class="ch sm" src="assets/nyong.jpeg"/><span style="font-size:13px">출발!</span></div>
+            </div>
+          </div>
+          <div class="scene"><span class="arrow">→</span>
+            <div class="stage">
+              <div class="step">② Day 전환</div>
+              <div class="map" style="flex:1;min-height:0"><div class="pin" style="left:50%;top:60%"><div class="head sel">1</div></div></div>
+              <div style="font-size:14px"><b>Day 1</b><br/><span style="color:var(--ink-soft)">지도 줌인 → 첫 Spot</span></div>
+            </div>
+          </div>
+          <div class="scene"><span class="arrow">→</span>
+            <div class="stage">
+              <div class="step">③ Spot 씬</div>
+              <div class="ph cool" style="flex:1">대표 사진 크게</div>
+              <div style="font-size:14px"><b>해운대</b><br/><span style="color:var(--ink-soft)">장소명 + 한 줄 메모</span></div>
+            </div>
+          </div>
+          <div class="scene"><span class="arrow">→</span>
+            <div class="stage">
+              <div class="step">④ Moment</div>
+              <div class="grid" style="grid-template-columns:1fr 1fr;gap:5px;flex:1"><div class="ph cool">사진</div><div class="ph cool">사진</div><div class="ph cool">사진</div><div class="ph cool">사진</div></div>
+              <div style="font-size:14px"><span style="color:var(--ink-soft)">그 순간들 슬라이드</span></div>
+            </div>
+          </div>
+          <div class="scene"><span class="arrow">→</span>
+            <div class="stage">
+              <div class="step">⑤ 엔딩</div>
+              <div class="map" style="flex:1;min-height:0"><svg style="position:absolute;inset:0;width:100%;height:100%"><path d="M30 90 Q 70 30 110 60 T 180 50" fill="none" stroke="var(--warm)" stroke-width="3" stroke-dasharray="2 7"/></svg><div class="pin" style="left:80%;top:40%"><div class="head sel">★</div></div></div>
+              <div style="font-size:14px"><b>여정 완료!</b><br/><span style="color:var(--ink-soft)">전체 경로 + 배지</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="row" style="margin-top:16px;justify-content:center">
+          <span class="btn">▶ 재생</span><span class="btn ghost">‹ 이전</span><span class="btn ghost">다음 ›</span>
+          <span class="chip">자동 6초/씬</span><span class="chip cool">음소거</span>
+        </div>
+        <p class="note w">전환 무드: 부드러운 크로스페이드 + 지도 줌/팬, 캐릭터가 다음 씬을 안내. 무한 루프 없음(끝나면 엔딩에서 정지).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5. INBOX ============ -->
+  <section class="panel" data-panel="inbox">
+    <div class="sec-head"><h2>정리함 (Inbox)</h2><span class="sub">자동 분류 결과를 사람이 손보는 곳 · 미분류/위치없음/검토함</span></div>
+    <div class="frame">
+      <div class="cap"><span class="k">정리함</span><span class="d">EXIF 기반 자동 분류 → 수동 보정</span></div>
+      <div class="body">
+        <div class="row" style="justify-content:space-between">
+          <div class="seg cool"><div class="on">미분류 8</div><div>위치없음 5</div><div>검토함 3</div></div>
+          <div class="row"><span class="chip">전체 선택</span><span class="btn cool" style="padding:6px 14px">Trip에 배치</span></div>
+        </div>
+        <div class="cardgrid" style="margin-top:14px">
+          <div class="qcard"><div class="ph cool" style="height:96px;border-radius:0">사진</div><div class="acts"><span class="mini">📍 위치 지정</span><span class="mini">→ Trip</span></div></div>
+          <div class="qcard"><div class="ph cool" style="height:96px;border-radius:0">사진</div><div class="acts"><span class="mini">📍 위치 지정</span><span class="mini">→ Trip</span></div></div>
+          <div class="qcard" style="border-color:var(--warm)"><div class="ph" style="height:96px;border-radius:0;filter:blur(1.4px)">흐릿한 사진</div><div class="acts" style="border-color:var(--warm-soft)"><span class="mini" style="background:var(--warm-soft)">검토함</span><span class="mini">유지</span><span class="mini">버리기</span></div></div>
+          <div class="qcard"><div class="ph" style="height:96px;border-radius:0">위치없음</div><div class="acts"><span class="mini">📍 지도에서 찍기</span></div></div>
+        </div>
+        <div class="row" style="margin-top:14px;gap:14px;align-items:flex-start">
+          <img class="ch" src="assets/bara.webp" alt="바라"/>
+          <div class="speech">흐릿한 사진은 바로 안 지우고 <b>검토함</b>에 둘게. 천천히 골라줘!</div>
+        </div>
+        <p class="note">자동 분류는 1차 제안일 뿐 — 날짜/위치 수정, Trip 재배치, 미분류 처리까지 최소 조작으로. 삭제는 항상 사용자가 최종 결정.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6. SETTINGS ============ -->
+  <section class="panel" data-panel="settings">
+    <div class="sec-head"><h2>Settings</h2><span class="sub">캐릭터 · 지도 스킨 · 표기 언어</span></div>
+    <div class="grid g3">
+      <div class="frame">
+        <div class="cap"><span class="k">캐릭터 선택</span></div>
+        <div class="body">
+          <div class="row" style="gap:14px">
+            <div style="text-align:center"><img class="ch lg" src="assets/bara.webp" style="outline:3px solid var(--warm);outline-offset:3px"/><div class="pen" style="font-size:20px">바라 ✓</div></div>
+            <div style="text-align:center"><img class="ch lg" src="assets/nyong.jpeg"/><div class="pen" style="font-size:20px">뇽이</div></div>
+            <div style="text-align:center"><div class="ch lg ph" style="border-radius:50%">＋</div><div class="pen" style="font-size:20px">추가</div></div>
+          </div>
+          <p class="note w">지도·말풍선·Journey 가이드에 등장하는 메인 캐릭터.</p>
+        </div>
+      </div>
+      <div class="frame">
+        <div class="cap"><span class="k">지도 스킨</span></div>
+        <div class="body">
+          <div class="row">
+            <div class="map" style="width:80px;height:56px;min-height:0;outline:3px solid var(--cool);outline-offset:2px"><div class="land a" style="left:14%;top:18%;width:60%;height:60%"></div></div>
+            <div class="map" style="width:80px;height:56px;min-height:0;background:#efe9dd"><div class="land a" style="left:14%;top:18%;width:60%;height:60%"></div></div>
+            <div class="map" style="width:80px;height:56px;min-height:0;background:#e7f0e4"><div class="land a" style="left:14%;top:18%;width:60%;height:60%;background:#cfe0bf"></div></div>
+          </div>
+          <p class="note">코지(시원)/종이(세피아)/숲(초록). 실제 맵 SDK에 입히는 컬러 테마.</p>
+        </div>
+      </div>
+      <div class="frame">
+        <div class="cap"><span class="k">표기 언어</span></div>
+        <div class="body">
+          <div class="seg"><div class="on">한글 우선</div><div>현지어</div></div>
+          <p class="note">지역명·UI 한글 우선. 국외도 한글 표기(예: 오사카, 도톤보리).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  var SECTIONS=[
+    ["concept","00","컨셉·시스템"],
+    ["home","01","Home"],
+    ["main","02","Main 지도+RNB"],
+    ["pins","03","핀·클러스터·타임라인"],
+    ["journey","04","Journey 재생"],
+    ["inbox","05","정리함"],
+    ["settings","06","Settings"]
+  ];
+  var tabsEl=document.getElementById('tabs');
+  SECTIONS.forEach(function(s,i){
+    var b=document.createElement('button');
+    b.className='tab';b.setAttribute('role','tab');
+    b.setAttribute('aria-selected', i===0?'true':'false');
+    b.dataset.target=s[0];
+    b.innerHTML='<span class="n">'+s[1]+'</span>'+s[2];
+    b.onclick=function(){selectTab(s[0]);};
+    tabsEl.appendChild(b);
+  });
+  function selectTab(id){
+    document.querySelectorAll('.panel').forEach(function(p){p.classList.toggle('on',p.dataset.panel===id);});
+    document.querySelectorAll('.tab').forEach(function(t){t.setAttribute('aria-selected',t.dataset.target===id?'true':'false');});
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+  function toggleBW(){var b=document.body.classList.toggle('bw');document.getElementById('tg-bw').setAttribute('aria-pressed', b?'false':'true');document.getElementById('tg-bw').textContent=b?'🎨 컬러 켜기':'🎨 컬러 강조';}
+  function toggleDense(){var d=document.body.classList.toggle('dense');var el=document.getElementById('tg-dense');el.setAttribute('aria-pressed',d?'true':'false');}
+</script>
+</body>
+</html>
