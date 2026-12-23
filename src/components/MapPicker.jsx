@@ -3,6 +3,8 @@ import { useRef, useEffect, useState } from "react";
 import L from "leaflet";
 import { TILES, ATTR } from "../mapUtil.js";
 
+import { Icon } from "./ui.jsx";
+
 export default function MapPicker({ initial, onSave, onClose }) {
   const elRef = useRef(null);
   const [pos, setPos] = useState(initial || null);
@@ -24,13 +26,13 @@ export default function MapPicker({ initial, onSave, onClose }) {
     <div className="hp-mappick" onClick={onClose}>
       <div className="hp-mappick-card" onClick={(e) => e.stopPropagation()}>
         <div className="hp-mappick-head">
-          <b>📍 사진 위치 찍기</b>
+          <b><Icon name="pin" /> 사진 위치 찍기</b>
           <span>지도를 클릭(탭)해 핀을 놓아주세요 — 확대할수록 정확해요</span>
           <button type="button" className="hp-upload-close" onClick={onClose} aria-label="닫기">✕</button>
         </div>
         <div className="hp-mappick-map" ref={elRef} />
         <div className="hp-mappick-foot">
-          <span>{pos ? `📍 ${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}` : "아직 핀이 없어요"}</span>
+          <span>{pos ? <><Icon name="pin" /> {pos.lat.toFixed(5)}, {pos.lng.toFixed(5)}</> : "아직 핀이 없어요"}</span>
           <button type="button" className="hp-bar-act" disabled={!pos} onClick={() => { onSave(pos); onClose(); }}>이 위치로 저장</button>
         </div>
       </div>

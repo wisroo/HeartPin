@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { CHAR } from "../chars.js";
 import { ordered } from "../data.js";
-import { Photo, Speech, Chip } from "./ui.jsx";
+import { Icon, Photo, Speech, Chip } from "./ui.jsx";
 
 // 여행 이름 인라인 편집 (✎ → 입력 → Enter/blur 저장)
 function TripTitle({ trip, onEditTrip }) {
@@ -103,18 +103,18 @@ function Deck({ trip, spots, spotIndex, onBack, onSelectSpot, onPrev, onNext, on
       </div>
 
       <button className="hp-play-journey" type="button" onClick={onPlayJourney}>
-        <span className="hp-play-ico">▶</span>
+        <span className="hp-play-ico"><Icon name="play" /></span>
         <span>이 여정 재생하기</span>
         <span className="hp-play-sub">풀스크린 시네마틱</span>
       </button>
 
       <div className="hp-deck" key={s.id}>
         <div className="hp-card">
-          <div className="hp-card-cover" onClick={() => onOpenGallery(spotIndex, 0)}>
+          <button type="button" className="hp-card-cover" onClick={() => onOpenGallery(spotIndex, 0)} aria-label={`${s.name} 사진 보기`}>
             <Photo photo={s.photos[0]} className="hp-cover-photo" />
             <span className="hp-card-time">{s.time}</span>
-            <span className="hp-card-count">{`📷 ${s.photos.length}`}</span>
-          </div>
+            <span className="hp-card-count"><Icon name="camera" /> {s.photos.length}</span>
+          </button>
           <div className="hp-card-main">
             <div className="hp-card-moodrow">
               <span className="hp-card-day">{s.dayLabel}</span>
@@ -139,7 +139,7 @@ function Deck({ trip, spots, spotIndex, onBack, onSelectSpot, onPrev, onNext, on
       <div className="hp-deck-nav">
         <button type="button" className="hp-nav-btn" onClick={onPrev} disabled={spotIndex === 0}>‹ 이전 장소</button>
         <div className="hp-deck-dots">
-          {spots.map((_, i) => <span key={i} className={`hp-dot ${i === spotIndex ? "on" : ""}`} onClick={() => onSelectSpot(i)} />)}
+          {spots.map((sp, i) => <button key={sp.id} type="button" className={`hp-dot ${i === spotIndex ? "on" : ""}`} onClick={() => onSelectSpot(i)} aria-label={`${sp.name}로 이동`} aria-current={i === spotIndex ? "step" : undefined} />)}
         </div>
         <button type="button" className="hp-nav-btn" onClick={onNext} disabled={spotIndex === spots.length - 1}>다음 ›</button>
       </div>

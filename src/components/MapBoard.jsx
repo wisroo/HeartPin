@@ -4,6 +4,8 @@ import L from "leaflet";
 import { TILES, ATTR, smooth, pinIcon, charIcon, tripIcon } from "../mapUtil.js";
 import { ordered } from "../data.js";
 
+import { Icon } from "./ui.jsx";
+
 export default function MapBoard(props) {
   const { region, view, trips, trip, tripId, spotIndex, onSelectTrip, onSelectSpot, skin = "cozy", showChars = true } = props;
   const elRef = useRef(null), mapRef = useRef(null), layerRef = useRef(null);
@@ -74,7 +76,7 @@ export default function MapBoard(props) {
   return (
     <div className={`hp-map skin-${skin}`}>
       <div className="hp-leaflet" ref={elRef} />
-      <div className="hp-map-badge">{region === "domestic" ? "🇰🇷 국내" : "✈ 국외"}</div>
+      <div className="hp-map-badge"><Icon name={region === "domestic" ? "map" : "plane"} /> {region === "domestic" ? "국내" : "국외"}</div>
     </div>
   );
 }

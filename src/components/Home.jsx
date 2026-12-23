@@ -1,9 +1,9 @@
 /* HeartPin · Home (entry screen) */
 import { CHAR } from "../chars.js";
 import { ordered } from "../data.js";
-import { Photo } from "./ui.jsx";
+import { Icon, Photo } from "./ui.jsx";
 
-export default function Home({ regions, region, trips, onRegion, onOpenTrip, onOpenMap, onNewTrip, onUpload, onInbox, inboxCount }) {
+export default function Home({ regions, region, trips, onRegion, onOpenTrip, onOpenMap, onNewTrip, onUpload, onInbox, inboxCount, onReceiveOriginals }) {
   return (
     <div className="hp-home">
       <div className="hp-home-inner">
@@ -16,7 +16,12 @@ export default function Home({ regions, region, trips, onRegion, onOpenTrip, onO
               <span className="hp-brand-sub">우리 둘만의 여정</span>
             </div>
           </div>
-          <button className="hp-home-inbox" type="button" onClick={onInbox}>정리함 <b>{inboxCount}</b></button>
+          <div className="hp-home-top-actions">
+            {onReceiveOriginals && (
+              <button className="hp-home-inbox" type="button" onClick={onReceiveOriginals}>받을 원본</button>
+            )}
+            <button className="hp-home-inbox" type="button" onClick={onInbox}>정리함 <b>{inboxCount}</b></button>
+          </div>
         </header>
 
         <section className="hp-hero">
@@ -24,8 +29,8 @@ export default function Home({ regions, region, trips, onRegion, onOpenTrip, onO
             <h2>다시 떠나볼까?</h2>
             <p>우리가 다녀온 곳, 핀으로 모아둔 기억</p>
             <div className="hp-hero-actions">
-              <button className="hp-hero-btn" type="button" onClick={onOpenMap}><span>🗺️</span> 지도에서 보기</button>
-              <button className="hp-hero-btn ghost" type="button" onClick={onNewTrip}><span>＋</span> 새 여행 만들기</button>
+              <button className="hp-hero-btn" type="button" onClick={onOpenMap}><Icon name="map" /> 지도에서 보기</button>
+              <button className="hp-hero-btn ghost" type="button" onClick={onNewTrip}><Icon name="plus" /> 새 여행 만들기</button>
             </div>
           </div>
           <div className="hp-hero-chars">
@@ -38,7 +43,7 @@ export default function Home({ regions, region, trips, onRegion, onOpenTrip, onO
         <div className="hp-home-seg">
           {Object.values(regions).map((r) => (
             <button key={r.key} type="button" className={`hp-home-segbtn ${region === r.key ? "on" : ""}`} onClick={() => onRegion(r.key)}>
-              {r.key === "domestic" ? "🇰🇷 " : "✈ "}{r.label}<span className="hp-seg-n">{r.trips.length}</span>
+              <Icon name={r.key === "domestic" ? "pin" : "plane"} /> {r.label}<span className="hp-seg-n">{r.trips.length}</span>
             </button>
           ))}
         </div>
@@ -75,7 +80,7 @@ export default function Home({ regions, region, trips, onRegion, onOpenTrip, onO
               );
             })}
             <button className="hp-htrip hp-htrip-new" type="button" onClick={onNewTrip}>
-              <span className="hp-htrip-plus">＋</span>
+              <span className="hp-htrip-plus"><Icon name="plus" size={32} /></span>
               <span className="hp-htrip-newt">새 여행 만들기</span>
               <span className="hp-htrip-newsub">사진을 올리면 자동으로 정리해요</span>
             </button>
@@ -84,11 +89,11 @@ export default function Home({ regions, region, trips, onRegion, onOpenTrip, onO
 
         <section className="hp-home-quick">
           <button className="hp-qbtn" type="button" onClick={onUpload}>
-            <span className="hp-qbtn-ico">🖼️</span>
+            <span className="hp-qbtn-ico"><Icon name="image" size={24} /></span>
             <span><b>사진 불러오기</b><small>여러 장 끌어다 놓기</small></span>
           </button>
           <button className="hp-qbtn" type="button" onClick={onInbox}>
-            <span className="hp-qbtn-ico">🗂️</span>
+            <span className="hp-qbtn-ico"><Icon name="inbox" size={24} /></span>
             <span><b>정리함</b><small>{`손볼 사진 ${inboxCount}장`}</small></span>
           </button>
         </section>

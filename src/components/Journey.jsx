@@ -4,7 +4,7 @@ import L from "leaflet";
 import { TILES, ATTR, smooth, pinIcon, charIcon } from "../mapUtil.js";
 import { CHAR } from "../chars.js";
 import { ordered } from "../data.js";
-import { Photo } from "./ui.jsx";
+import { Icon, Photo } from "./ui.jsx";
 
 export default function Journey({ trip, onClose }) {
   const spots = ordered(trip);
@@ -94,7 +94,7 @@ export default function Journey({ trip, onClose }) {
       {/* intro */}
       {step === 0 && (
         <div className="hp-jcard intro">
-          <div className="hp-jchip">{trip.region === "domestic" ? "🇰🇷 국내" : "✈ 국외"}</div>
+          <div className="hp-jchip"><Icon name={trip.region === "domestic" ? "map" : "plane"} /> {trip.region === "domestic" ? "국내" : "국외"}</div>
           <h2>{trip.title}</h2>
           <p className="hp-jdate">{trip.dateLabel}</p>
           <p className="hp-jstat">{`Spot ${spots.length} · ${spots.reduce((a, s) => a + s.photos.length, 0)}컷의 기억`}</p>
@@ -102,7 +102,7 @@ export default function Journey({ trip, onClose }) {
             <img src={CHAR.bara.src} alt="바라" />
             <img src={CHAR.nyong.src} alt="뇽이" />
           </div>
-          <div className="hp-jgo">이제 출발해볼까? ▶</div>
+          <div className="hp-jgo">이제 출발해볼까? <Icon name="play" /></div>
         </div>
       )}
 
@@ -137,7 +137,7 @@ export default function Journey({ trip, onClose }) {
       {/* ending */}
       {step === total - 1 && (
         <div className="hp-jcard end">
-          <div className="hp-jbadge">★</div>
+          <div className="hp-jbadge"><Icon name="star" size={36} /></div>
           <h2>여정 완료!</h2>
           <p className="hp-jstat">{`${trip.title} · ${spots.length}곳을 함께 돌았어요`}</p>
           <div className="hp-jchars">
@@ -154,7 +154,7 @@ export default function Journey({ trip, onClose }) {
       {/* transport controls */}
       <div className="hp-jctrl">
         <button className="hp-jctrl-btn" onClick={() => go(-1)} disabled={step === 0} type="button" aria-label="이전">‹</button>
-        <button className="hp-jctrl-btn play" onClick={() => setPlaying((p) => !p)} type="button" aria-label="재생/일시정지">{playing ? "❚❚" : "▶"}</button>
+        <button className="hp-jctrl-btn play" onClick={() => setPlaying((p) => !p)} type="button" aria-label="재생/일시정지"><Icon name={playing ? "pause" : "play"} /></button>
         <button className="hp-jctrl-btn" onClick={() => go(1)} disabled={step === total - 1} type="button" aria-label="다음">›</button>
       </div>
     </div>

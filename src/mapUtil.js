@@ -5,6 +5,10 @@ import { CHAR } from "./chars.js";
 export const TILES = "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
 export const ATTR = "&copy; OpenStreetMap &copy; CARTO";
 
+const escapeMapText = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+})[char]);
+
 // Catmull-Rom spline through latlng points -> smooth dashed curve
 export function smooth(points, seg) {
   if (points.length < 3) return points;
@@ -23,7 +27,7 @@ export function smooth(points, seg) {
 
 export function pinIcon(n, name, state) {
   const extra = state === "active"
-    ? `<span class="hp-pin-ring"></span><span class="hp-pin-label">${name}</span>` : "";
+    ? `<span class="hp-pin-ring"></span><span class="hp-pin-label">${escapeMapText(name)}</span>` : "";
   return L.divIcon({
     className: `hp-leafpin ${state}`,
     html: `<div class="hp-pin-head"><span>${n}</span></div>${extra}`,
@@ -43,7 +47,7 @@ export function tripIcon(t, n) {
   const short = t.title.replace(/^\d+박 \d+일 /, "");
   return L.divIcon({
     className: "hp-leaftrip",
-    html: `<span class="hp-trippin-bub"><b>${short}</b><small>${n} spots</small></span><span class="hp-trippin-stem"></span>`,
+    html: `<span class="hp-trippin-bub"><b>${escapeMapText(short)}</b><small>${n} spots</small></span><span class="hp-trippin-stem"></span>`,
     iconSize: [150, 62], iconAnchor: [75, 62]
   });
 }

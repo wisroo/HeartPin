@@ -4,6 +4,8 @@ import { useState } from "react";
 import { CHAR } from "../chars.js";
 import * as api from "../api.js";
 
+import { Icon } from "./ui.jsx";
+
 export default function Upload({ onDone, onClose, title }) {
   const [over, setOver] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -34,7 +36,7 @@ export default function Upload({ onDone, onClose, title }) {
         {busy
           ? (
             <div className="hp-dropzone busy">
-              <div className="hp-drop-ico">⏳</div>
+              <div className="hp-drop-ico"><Icon name="loader" size={40} className="hp-icon-spin" /></div>
               <div className="hp-drop-main">{prog < 1 ? `올리는 중… ${Math.round(prog * 100)}%` : "사진 정보 읽고 보관소에 담는 중…"}</div>
             </div>
           )
@@ -46,12 +48,12 @@ export default function Upload({ onDone, onClose, title }) {
               onDrop={(e) => { e.preventDefault(); setOver(false); handle(e.dataTransfer.files); }}
             >
               <input type="file" accept="image/*,.heic,.heif" multiple className="hp-file-input" onChange={(e) => handle(e.target.files)} />
-              <div className="hp-drop-ico">🖼️</div>
+              <div className="hp-drop-ico"><Icon name="image" size={40} /></div>
               <div className="hp-drop-main">사진을 여기로 끌어다 놓기</div>
               <div className="hp-drop-sub">또는 눌러서 선택 (여러 장 가능)</div>
             </label>
           )}
-        {err && <p className="hp-upload-err">⚠️ {err}</p>}
+        {err && <p className="hp-upload-err"><Icon name="warning" /> {err}</p>}
         <div className="hp-upload-owner">
           <span>올리는 사람</span>
           <button type="button" className={`hp-owner-btn ${owner === "bara" ? "on" : ""}`} onClick={() => pickOwner("bara")}>

@@ -20,3 +20,22 @@ it("guides empty regions without adding inactive actions and keeps trip navigati
   fireEvent.click(screen.getByRole("button", { name: /부산/ }));
   expect(onSelectTrip).toHaveBeenCalledWith("t1");
 });
+
+
+it("exposes photo and place navigation as keyboard-focusable buttons", () => {
+  const spots = ["해운대", "광안리"].map((name, i) => ({ id: `s${i}`, name, dayLabel: "Day 1", dayDate: "10.29", time: "10:00", mood: "산책", guide: "좋았어", reaction: "또 가자", photos: [{ label: "바다" }] }));
+  const onOpenGallery = vi.fn();
+  const onSelectSpot = vi.fn();
+  render(<Rnb view="trip" trip={trip} spots={spots} spotIndex={0} onBack={vi.fn()} onPrev={vi.fn()} onNext={vi.fn()} onOpenGallery={onOpenGallery} onSelectSpot={onSelectSpot} onPlayJourney={vi.fn()} onToggleCollapse={vi.fn()} />);
+  const photo = screen.getByRole("button", { name: "해운대 사진 보기" });
+  photo.focus();
+  expect(photo).toHaveFocus();
+  fireEvent.click(photo);
+  const next = screen.getByRole("button", { name: "광안리로 이동" });
+  next.focus();
+  expect(next).toHaveFocus();
+  fireEvent.click(next);
+  expect(onOpenGallery).toHaveBeenCalledWith(0, 0);
+  expect(onSelectSpot).toHaveBeenCalledWith(1);
+  expect(screen.getByRole("button", { name: "해운대로 이동" })).toHaveAttribute("aria-current", "step");
+});

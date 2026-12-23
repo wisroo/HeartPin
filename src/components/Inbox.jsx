@@ -2,7 +2,7 @@
 import { Fragment, useState } from "react";
 import { CHAR } from "../chars.js";
 import { HP_DATA, ordered, suggest } from "../data.js";
-import { Photo } from "./ui.jsx";
+import { Icon, Photo } from "./ui.jsx";
 import MapPicker from "./MapPicker.jsx";
 
 const TABS = [
@@ -115,13 +115,13 @@ export default function Inbox({ items, onClose, onPlace, onNewTrip, onKeep, onDi
               >
                 <div className={`hp-icard-photo ${it.blur ? "blur" : ""}`}>
                   <Photo photo={{ label: it.autoLabel, ratio: "4/3", tint: it.tint, src: it.src }} />
-                  {tab !== "blurry" && <span className="hp-icard-check">{sel.has(it.id) ? "✓" : ""}</span>}
+                  {tab !== "blurry" && <span className="hp-icard-check">{sel.has(it.id) && <Icon name="check" />}</span>}
                 </div>
                 <div className="hp-icard-body">
                   <div className="hp-icard-name">{it.autoLabel}</div>
-                  <div className="hp-imeta">📅 {it.date.replace(/-/g, ".").slice(2)} · {it.time}</div>
-                  <div className="hp-imeta">{it.lat != null ? `📍 ${it.lat.toFixed(4)}, ${it.lng.toFixed(4)}` : "📍 위치 정보 없음"}</div>
-                  <div className={`hp-isug ${it.lat == null ? "need" : ""}`}>✦ {suggestLine(it)}</div>
+                  <div className="hp-imeta"><Icon name="calendar" /> {it.date.replace(/-/g, ".").slice(2)} · {it.time}</div>
+                  <div className="hp-imeta"><Icon name="pin" /> {it.lat != null ? `${it.lat.toFixed(4)}, ${it.lng.toFixed(4)}` : "위치 정보 없음"}</div>
+                  <div className={`hp-isug ${it.lat == null ? "need" : ""}`}><Icon name="sparkle" /> {suggestLine(it)}</div>
                   {tab === "blurry" && (
                     <div className="hp-iblur-acts">
                       <button type="button" className="hp-mini keep" onClick={() => keep(it.id)}>남기기</button>
@@ -181,12 +181,12 @@ export default function Inbox({ items, onClose, onPlace, onNewTrip, onKeep, onDi
                   <div className="hp-crow-photo"><Photo photo={{ label: r.item.autoLabel, ratio: "1/1", tint: r.item.tint, src: r.item.src }} /></div>
                   <div className="hp-crow-fields">
                     <div className="hp-crow-auto">
-                      <span>📅 {r.item.date.replace(/-/g, ".").slice(2)} {r.item.time}</span>
+                      <span><Icon name="calendar" /> {r.item.date.replace(/-/g, ".").slice(2)} {r.item.time}</span>
                       {r.item.lat != null
-                        ? <span>📍 {r.item.lat.toFixed(3)}, {r.item.lng.toFixed(3)}</span>
+                        ? <span><Icon name="pin" /> {r.item.lat.toFixed(3)}, {r.item.lng.toFixed(3)}</span>
                         : (
                           <Fragment>
-                            <span>{r.pickedLat != null ? `📍 ${r.pickedLat.toFixed(3)}, ${r.pickedLng.toFixed(3)} ✓` : "📍 위치 없음"}</span>
+                            <span><Icon name="pin" /> {r.pickedLat != null ? <>{r.pickedLat.toFixed(3)}, {r.pickedLng.toFixed(3)} <Icon name="check" /></> : "위치 없음"}</span>
                             <button type="button" className="hp-mini pick" onClick={() => setMapPickFor(i)}>
                               {r.pickedLat != null ? "위치 수정" : "지도에서 위치 찍기"}
                             </button>
